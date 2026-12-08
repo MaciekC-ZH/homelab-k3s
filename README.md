@@ -12,3 +12,8 @@ Infrastruktura mojego domowego klastra Kubernetes (**K3s**) uruchomionego na ded
 * `00-bootstrap/` — konfiguracja węzła, instalacja K3s i podstawowe ustawienia klastra.
 * `01-monitoring/` — konfiguracja stosu monitoringu (`values-monitoring.yaml`, dashboardy, alerty).
 * `02-apps/` — manifesty i konfiguracje Helm wdrażanych usług domowych.
+
+## Wymagane porty na węźle (UFW)
+* `22/tcp` — dostęp administracyjny SSH
+* `6443/tcp` — Kubernetes API (`kubectl` / `helm` z sieci lokalnej)
+* `80/tcp`, `443/tcp` — ruch HTTP/HTTPS do kontrolera Ingress (Traefik)
