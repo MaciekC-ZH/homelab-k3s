@@ -17,3 +17,5 @@ Infrastruktura mojego domowego klastra Kubernetes (**K3s**) uruchomionego na ded
 * `22/tcp` — dostęp administracyjny SSH
 * `6443/tcp` — Kubernetes API (`kubectl` / `helm` z sieci lokalnej)
 * `80/tcp`, `443/tcp` — ruch HTTP/HTTPS do kontrolera Ingress (Traefik)
+
+* **Optymalizacja wydajności monitoringu:** Usunięcie sztywnych limitów CPU (`limits.cpu`) dla Grafany i Prometheusa (eliminacja *CPU throttling* na węźle 2 vCPU), zwiększenie limitu RAM (`1Gi` Grafana / `1.5Gi` Prometheus) oraz ustawienie interwału zbierania metryk `scrapeInterval: 30s`.
