@@ -24,3 +24,8 @@ Infrastruktura mojego domowego klastra Kubernetes (**K3s**) uruchomionego na ded
 * Utworzenie deklaratywnego manifestu `01-monitoring/grafana-ingress.yaml` (`Ingress` korzystający z wbudowanego kontrolera `traefik` oraz punktu wejścia `web` na porcie `80`).
 * Powiązanie lokalnej domeny `grafana.homelab.lan` z wewnętrzną usługą `monitoring-grafana` (eliminacja konieczności ręcznego uruchamiania `kubectl port-forward`).
 * Konfiguracja lokalnego rozwiązywania nazw DNS w pliku `hosts` na stacji roboczej (`192.168.0.186 grafana.homelab.lan`) oraz weryfikacja dostępu do panelu Grafany z przeglądarki.
+
+### GitOps z ArgoCD (Instalacja i konfiguracja)
+* Utworzenie pliku wartości `02-argocd/values-argocd.yaml` (tryb `server.insecure: true` pod współpracę z Traefikiem, wyłączenie `dex` oraz dostosowanie limitów pamięci dla węzła 2 vCPU).
+* Instalacja ArgoCD za pomocą **Helm** w dedykowanej przestrzeni nazw `argocd`.
+* Wystawienie interfejsu webowego pod adresem `http://argocd.homelab.lan` przez `02-argocd/argocd-ingress.yaml` (Traefik) oraz wpis w pliku `hosts`.

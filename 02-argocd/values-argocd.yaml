@@ -1,0 +1,44 @@
+# Konfiguracja ArgoCD dla jednowęzłowego klastra K3s (homelab)
+
+global:
+  domain: argocd.homelab.lan
+
+configs:
+  params:
+    # Wyłączenie wewnętrznego przekierowania HTTP -> HTTPS (obsługuje to Traefik)
+    server.insecure: true
+
+dex:
+  enabled: false
+
+server:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+repoServer:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+redis:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 128Mi

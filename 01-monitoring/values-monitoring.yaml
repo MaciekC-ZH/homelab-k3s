@@ -35,6 +35,13 @@ prometheus:
         memory: 1.5Gi
 
 # Wyłączenie składników control-plane zintegrowanych w pojedynczym procesie K3s
+kubelet:
+  enabled: true
+  serviceMonitor:
+    https: true
+    cAdvisor: true
+    insecureSkipVerify: true
+
 kubeControllerManager:
   enabled: false
 kubeScheduler:
