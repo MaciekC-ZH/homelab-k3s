@@ -29,3 +29,8 @@ Infrastruktura mojego domowego klastra Kubernetes (**K3s**) uruchomionego na ded
 * Utworzenie pliku wartości `02-argocd/values-argocd.yaml` (tryb `server.insecure: true` pod współpracę z Traefikiem, wyłączenie `dex` oraz dostosowanie limitów pamięci dla węzła 2 vCPU).
 * Instalacja ArgoCD za pomocą **Helm** w dedykowanej przestrzeni nazw `argocd`.
 * Wystawienie interfejsu webowego pod adresem `http://argocd.homelab.lan` przez `02-argocd/argocd-ingress.yaml` (Traefik) oraz wpis w pliku `hosts`.
+
+### Wdrożenie pierwszej aplikacji w modelu GitOps (`whoami`)
+* Podpięcie repozytorium `homelab-k3s` w ArgoCD jako źródła prawdy (*Single Source of Truth*).
+* Utworzenie manifestów aplikacji testowej `03-apps/whoami/whoami.yaml` (`Deployment`, `Service`, `Ingress` dla `whoami.homelab.lan`) oraz definicji `02-argocd/apps/whoami-app.yaml` z aktywną automatyczną synchronizacją (`automated`, `prune: true`, `selfHeal: true`, `CreateNamespace=true`).
+* Weryfikacja automatycznego wdrażania zmian i skalowania replik po wykonaniu `git push`.
