@@ -34,3 +34,10 @@ Infrastruktura mojego domowego klastra Kubernetes (**K3s**) uruchomionego na ded
 * Podpięcie repozytorium `homelab-k3s` w ArgoCD jako źródła prawdy (*Single Source of Truth*).
 * Utworzenie manifestów aplikacji testowej `03-apps/whoami/whoami.yaml` (`Deployment`, `Service`, `Ingress` dla `whoami.homelab.lan`) oraz definicji `02-argocd/apps/whoami-app.yaml` z aktywną automatyczną synchronizacją (`automated`, `prune: true`, `selfHeal: true`, `CreateNamespace=true`).
 * Weryfikacja automatycznego wdrażania zmian i skalowania replik po wykonaniu `git push`.
+
+### Wewnętrzny serwer DNS dla klastra (AdGuard Home + CoreDNS)
+* **Przygotowanie węzła (Ubuntu Server):** Zwolnienie portu `53` przez wyłączenie `DNSStubListener` w `systemd-resolved` (`/etc/systemd/resolved.conf.d/adguardhome.conf`), przepięcie `/etc/resolv.conf` oraz otwarcie ruchu `53/udp` i `53/tcp` w zaporze `ufw` dla podsieci lokalnej `192.168.0.0/24`.
+* **Wdrożenie AdGuard Home przez GitOps:** Utworzenie manifestów w `03-apps/adguard-home/` (wolumeny `local-path` na konfigurację i dane robocze, usługa `LoadBalancer` na porcie `53` oraz `Ingress` dla `adguard.homelab.lan`) i podpięcie aplikacji w ArgoCD (`02-argocd/apps/adguard-app.yaml`).
+* **Konfiguracja DNS Rewrites:** Dodanie reguły wildcard `*.homelab.lan -> 192.168.0.186` w AdGuard Home oraz ustawienie szyfrowanych serwerów upstream DNS-over-HTTPS (Cloudflare / Quad9).
+* **Integracja z CoreDNS i naprawa `CrashLoopBackOff`:** Przekierowanie zapytań o domenę `homelab.lan` wewnątrz klastra poprzez obiekt `ConfigMap` (`01-cluster/coredns-custom.yaml`).
+  * *Rozwiązany problem:* Użycie nazwy domenowej usługi (`adguard-dns.apps.svc.cluster.local`) w bloku `forward` powodowało błąd inicjalizacji i `CrashLoopBackOff` Poda `coredns` (pętla zależności przy rozwiązywaniu nazwy samego serwera docelowego). Zastąpienie nazwy bezpośrednim adresem `ClusterIP` usługi `adguard-dns` rozwiązało problem, co potwierdził test `nslookup grafana.homelab.lan` wewnątrz klastra.
