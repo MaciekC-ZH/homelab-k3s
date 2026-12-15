@@ -41,3 +41,8 @@ Infrastruktura mojego domowego klastra Kubernetes (**K3s**) uruchomionego na ded
 * **Konfiguracja DNS Rewrites:** Dodanie reguły wildcard `*.homelab.lan -> 192.168.0.186` w AdGuard Home oraz ustawienie szyfrowanych serwerów upstream DNS-over-HTTPS (Cloudflare / Quad9).
 * **Integracja z CoreDNS i naprawa `CrashLoopBackOff`:** Przekierowanie zapytań o domenę `homelab.lan` wewnątrz klastra poprzez obiekt `ConfigMap` (`01-cluster/coredns-custom.yaml`).
   * *Rozwiązany problem:* Użycie nazwy domenowej usługi (`adguard-dns.apps.svc.cluster.local`) w bloku `forward` powodowało błąd inicjalizacji i `CrashLoopBackOff` Poda `coredns` (pętla zależności przy rozwiązywaniu nazwy samego serwera docelowego). Zastąpienie nazwy bezpośrednim adresem `ClusterIP` usługi `adguard-dns` rozwiązało problem, co potwierdził test `nslookup grafana.homelab.lan` wewnątrz klastra.
+
+  ### Zarządzanie sekretami w GitOps (Bitnami Sealed Secrets)
+* Wdrożenie kontrolera `sealed-secrets-controller` w przestrzeni `kube-system` poprzez ArgoCD (`01-cluster/sealed-secrets/controller.yaml`).
+* Instalacja CLI `kubeseal` lokalnie oraz zapisanie certyfikatu publicznego klastra (`01-cluster/sealed-secrets/pub-cert.pem`) do szyfrowania sekretów offline.
+* Weryfikacja pełnego przepływu GitOps na zaszyfrowanym obiekcie `SealedSecret` (`03-apps/whoami/demo-sealed-secret.yaml`) odszyfrowywanym automatycznie do natywnego `Secret` w przestrzeni `apps`.
