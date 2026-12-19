@@ -117,8 +117,13 @@ metadata:
   name: adguard-ingress
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web
+    cert-manager.io/cluster-issuer: homelab-ca-issuer
 spec:
   ingressClassName: traefik
+  tls:
+    - hosts:
+        - adguard.homelab.lan
+      secretName: adguard-tls
   rules:
     - host: adguard.homelab.lan
       http:

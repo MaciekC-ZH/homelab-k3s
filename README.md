@@ -46,3 +46,17 @@ Infrastruktura mojego domowego klastra Kubernetes (**K3s**) uruchomionego na ded
 * Wdrożenie kontrolera `sealed-secrets-controller` w przestrzeni `kube-system` poprzez ArgoCD (`01-cluster/sealed-secrets/controller.yaml`).
 * Instalacja CLI `kubeseal` lokalnie oraz zapisanie certyfikatu publicznego klastra (`01-cluster/sealed-secrets/pub-cert.pem`) do szyfrowania sekretów offline.
 * Weryfikacja pełnego przepływu GitOps na zaszyfrowanym obiekcie `SealedSecret` (`03-apps/whoami/demo-sealed-secret.yaml`) odszyfrowywanym automatycznie do natywnego `Secret` w przestrzeni `apps`.
+
+### Samodzielne wdrożenia aplikacji
+* **IT-Tools (stateless):** Wdrożenie `corentinth/it-tools:latest` na porcie `80` w przestrzeni `apps` (`03-apps/it-tools/it-tools.yaml`) z dostępem pod domeną `it-tools.homelab.lan` (wpis w pliku `hosts` na Windows).
+* **Uptime Kuma (stateful):** Wdrożenie `louislam/uptime-kuma:2` na porcie `3001` z trwałym wolumenem `PersistentVolumeClaim` (`local-path`, `ReadWriteOnce`, `1Gi`) zamontowanym w `/app/data` oraz strategią aktualizacji `Recreate` (ochrona przed blokadą bazy SQLite przy restarcie Poda).
+
+### Szyfrowanie HTTPS / TLS (`cert-manager` + Internal CA)
+* **Kontroler:** Wdrożenie `cert-manager` (`v1.21.3`) poprzez ArgoCD (`01-cluster/cert-manager/cert-manager.yaml`) w przestrzeni nazw `cert-manager` z opcjami `CreateNamespace=true` i `ServerSideApply=true` (omija limit rozmiaru adnotacji dla dużych CRD).
+* **Wewnętrzne centrum certyfikacji (Internal CA):** Konfiguracja `01-cluster/cert-manager/local-ca.yaml` według wzorca bootstrapowania:
+  * `ClusterIssuer` (`selfsigned-issuer`) — tymczasowy wystawca samopodpisujący.
+  * `Certificate` (`homelab-root-ca`) — główny certyfikat Root CA (`isCA: true`, algorytm `ECDSA 256`, ważność `87600h` / 10 lat), zapisany w sekrecie `homelab-root-ca-secret`.
+  * `ClusterIssuer` (`homelab-ca-issuer`) — docelowy wystawca certyfikatów dla domen `*.homelab.lan` w całym klastrze.
+* **Zaufanie po stronie klienta:** Eksport wyłącznie certyfikatu publicznego (`tls.crt`) do pliku `homelab-root-ca.crt` i jednorazowy import do magazynu `Zaufane główne urzędy certyfikacji` (`Cert:\LocalMachine\Root`) w systemie Windows.
+* **Pierwsza usługa po HTTPS:** Dodanie adnotacji `cert-manager.io/cluster-issuer: homelab-ca-issuer` oraz sekcji `spec.tls` (`secretName: it-tools-tls`) w `Ingress` aplikacji `it-tools` — działający ruch szyfrowany pod `https://it-tools.homelab.lan`.
+* **Lekcja z praktyki:** Przypadkowe nadpisanie pliku z `Deployment` i `Service` w połączeniu z `prune: true` w ArgoCD usunęło zasoby z klastra (błąd `404` z Traefika); szybkie odzyskanie stanu za pomocą `git show HEAD~1:<ścieżka>`.
