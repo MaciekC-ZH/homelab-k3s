@@ -65,8 +65,13 @@ metadata:
   name: uptime-kuma-ingress
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web
+    cert-manager.io/cluster-issuer: homelab-ca-issuer
 spec:
   ingressClassName: traefik
+  tls:
+    - hosts:
+        - uptime.homelab.lan
+      secretName: it-tools-tls
   rules:
     - host: uptime.homelab.lan
       http:
