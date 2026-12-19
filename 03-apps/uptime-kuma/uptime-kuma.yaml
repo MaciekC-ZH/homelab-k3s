@@ -64,7 +64,6 @@ kind: Ingress
 metadata:
   name: uptime-kuma-ingress
   annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: web
     cert-manager.io/cluster-issuer: homelab-ca-issuer
 spec:
   ingressClassName: traefik
