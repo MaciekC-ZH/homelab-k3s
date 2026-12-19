@@ -4,9 +4,13 @@ metadata:
   name: grafana-ingress
   namespace: monitoring
   annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: web
+    cert-manager.io/cluster-issuer: homelab-ca-issuer
 spec:
   ingressClassName: traefik
+  tls:
+    - hosts:
+        - grafana.homelab.lan
+      secretName: grafana-tls
   rules:
     - host: grafana.homelab.lan
       http:

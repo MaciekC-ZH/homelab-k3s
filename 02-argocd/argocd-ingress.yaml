@@ -4,9 +4,13 @@ metadata:
   name: argocd-ingress
   namespace: argocd
   annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: web
+    cert-manager.io/cluster-issuer: homelab-ca-issuer
 spec:
   ingressClassName: traefik
+  tls:
+    - hosts:
+        - traefik.homelab.lan
+      secretName: traefik-tls
   rules:
     - host: argocd.homelab.lan
       http:
