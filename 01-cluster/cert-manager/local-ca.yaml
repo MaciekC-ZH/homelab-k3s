@@ -1,0 +1,35 @@
+# 1. Tymczasowy wystawca samopodpisujący (tylko do stworzenia naszego głównego CA)
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned-issuer
+spec:
+  selfSigned: {}
+---
+# 2. Główny certyfikat naszego lokalnego Urzędu Certyfikacji (Root CA)
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: homelab-root-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: homelab-root-ca
+  secretName: homelab-root-ca-secret
+  duration: 87600h # 10 lat
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: selfsigned-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+# 3. Docelowy wystawca dla wszystkich aplikacji w klastrze (*.homelab.lan)
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: homelab-ca-issuer
+spec:
+  ca:
+    secretName: homelab-root-ca-secret
