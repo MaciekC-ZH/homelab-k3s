@@ -1,52 +1,18 @@
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: it-tools
-  labels:
-    app: it-tools
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: it-tools
-  template:
-    metadata:
-      labels:
-        app: it-tools
-    spec:
-      containers:
-        - name: it-tools
-          image: corentinth/it-tools:latest
-          ports:
-            - containerPort: 80
-          resources:
-            requests:
-              cpu: 10m
-              memory: 30Mi
-            limits:
-              memory: 50Mi
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: it-tools
-spec:
-  type: ClusterIP
-  selector:
-    app: it-tools
-  ports:
-    - protocol: TCP
-      port: 80
-      targetPort: 80
----
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: it-tools-ingress
+  name: it-tools
+  namespace: apps
   annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: web
+    # 1. NOWE: Adnotacja dla cert-managera — prosi o wystawienie certyfikatu
+    cert-manager.io/cluster-issuer: homelab-ca-issuer
 spec:
   ingressClassName: traefik
+  # 2. NOWE: Sekcja TLS — włącza HTTPS dla domeny i wskazuje, gdzie zapisać certyfikat
+  tls:
+    - hosts:
+        - it-tools.homelab.lan
+      secretName: it-tools-tls
   rules:
     - host: it-tools.homelab.lan
       http:
