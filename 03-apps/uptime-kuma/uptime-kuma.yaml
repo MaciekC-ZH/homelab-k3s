@@ -71,7 +71,7 @@ spec:
   tls:
     - hosts:
         - uptime.homelab.lan
-      secretName: it-tools-tls
+      secretName: uptime-tls
   rules:
     - host: uptime.homelab.lan
       http:
