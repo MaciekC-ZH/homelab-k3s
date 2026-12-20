@@ -60,3 +60,22 @@ Infrastruktura mojego domowego klastra Kubernetes (**K3s**) uruchomionego na ded
 * **Zaufanie po stronie klienta:** Eksport wyłącznie certyfikatu publicznego (`tls.crt`) do pliku `homelab-root-ca.crt` i jednorazowy import do magazynu `Zaufane główne urzędy certyfikacji` (`Cert:\LocalMachine\Root`) w systemie Windows.
 * **Pierwsza usługa po HTTPS:** Dodanie adnotacji `cert-manager.io/cluster-issuer: homelab-ca-issuer` oraz sekcji `spec.tls` (`secretName: it-tools-tls`) w `Ingress` aplikacji `it-tools` — działający ruch szyfrowany pod `https://it-tools.homelab.lan`.
 * **Lekcja z praktyki:** Przypadkowe nadpisanie pliku z `Deployment` i `Service` w połączeniu z `prune: true` w ArgoCD usunęło zasoby z klastra (błąd `404` z Traefika); szybkie odzyskanie stanu za pomocą `git show HEAD~1:<ścieżka>`.
+
+###  HTTPS na wszystkich usługach
+* **Włączenie TLS na pozostałych aplikacjach:** Dodanie adnotacji `cert-manager.io/cluster-issuer: homelab-ca-issuer` oraz sekcji `spec.tls` dla `adguard-ingress`, `uptime-kuma-ingress`, `whoami-ingress`, `argocd-ingress` oraz `grafana-ingress`.
+* **Rozwiązane problemy i wnioski z debugowania:**
+  * Usunięcie zduplikowanych zasobów AdGuard Home z przestrzeni nazw `default` (powstałych przez brak `metadata.namespace: apps` przy ręcznym `kubectl apply`).
+  * Usunięcie starej adnotacji `traefik.ingress.kubernetes.io/router.entrypoints: web`, która ograniczała Traefika do portu `80` i powodowała błędy `404` przy połączeniach HTTPS (`443` / `websecure`).
+  * Ręczne zaaplikowanie `argocd-ingress` i `grafana-ingress` (obie definicje nie są jeszcze zarządzane przez ArgoCD) oraz poprawienie `secretName` i `host` w manifeście ArgoCD po kopiowaniu YAML-a.
+* **Stan końcowy:** Wszystkie 7 certyfikatów (`homelab-root-ca`, `adguard-tls`, `it-tools-tls`, `uptime-tls`, `whoami-tls`, `argocd-tls`, `grafana-tls`) ze statusem `READY = True` oraz wszystkie 6 `Ingress`ów obsługujące porty `80, 443`.
+
+### Centralne zbieranie logów (Loki + Grafana Alloy)
+* **Zmiana architektury (Promtail → Alloy):** Zamiast wycofanego Promtaila (EOL: 2 marca 2026) wdrożono jego oficjalnego następcę — **Grafana Alloy**.
+* **Loki (`01-cluster/loki/loki.yaml`):**
+  * Wdrożenie `grafana/loki:3.7.11` w trybie single-binary (monolithic) w przestrzeni nazw `monitoring`, zarządzane przez ArgoCD (`02-argocd/apps/loki-app.yaml`).
+  * Konfiguracja w `ConfigMap` (`loki-config`): `auth_enabled: false`, port `3100`, zapis na dysku (`filesystem`), schemat indeksowania `tsdb` (`v13`) oraz retencja `168h` (7 dni) obsługiwana przez `compactor`.
+  * Trwały wolumen `PersistentVolumeClaim` (`loki-data`, `local-path`, `ReadWriteOnce`, `5Gi`), strategia aktualizacji `Recreate`, `securityContext` (`UID/GID/fsGroup: 10001`), `readinessProbe` na `/ready` oraz wewnętrzny `Service` (`ClusterIP`, port `3100`).
+* **Grafana Alloy (`01-cluster/loki/alloy.yaml`):**
+  * Wdrożenie `grafana/alloy:v1.23.0` jako `Deployment` w przestrzeni nazw `monitoring` z uprawnieniami RBAC wyłącznie do odczytu (`ServiceAccount`, `ClusterRole`, `ClusterRoleBinding` obejmujące m.in. `pods` i `pods/log`).
+  * Potok w konfiguracji `config.alloy`: odkrywanie Podów (`discovery.kubernetes`), uporządkowanie etykiet `namespace`, `pod`, `container` (`discovery.relabel`), pobieranie logów przez API Kubernetesa (`loki.source.kubernetes`) i wysyłka do `http://loki:3100/loki/api/v1/push` (`loki.write`).
+* **Integracja z Grafaną:** Dodanie Loki (`http://loki:3100`) jako źródła danych (*Data source*) oraz weryfikacja spływających logów w zakładce **Explore** z użyciem zapytań **LogQL**.
