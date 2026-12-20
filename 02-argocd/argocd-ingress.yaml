@@ -9,8 +9,8 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - traefik.homelab.lan
-      secretName: traefik-tls
+        - argocd.homelab.lan
+      secretName: argocd-tls
   rules:
     - host: argocd.homelab.lan
       http:
