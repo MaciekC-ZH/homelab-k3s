@@ -5,6 +5,7 @@ metadata:
   namespace: monitoring
   annotations:
     cert-manager.io/cluster-issuer: homelab-ca-issuer
+    traefik.ingress.kubernetes.io/router.middlewares: monitoring-redirect-https@kubernetescrd
 spec:
   ingressClassName: traefik
   tls:

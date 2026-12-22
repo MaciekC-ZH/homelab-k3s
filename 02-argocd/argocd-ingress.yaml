@@ -5,6 +5,7 @@ metadata:
   namespace: argocd
   annotations:
     cert-manager.io/cluster-issuer: homelab-ca-issuer
+    traefik.ingress.kubernetes.io/router.middlewares: argocd-redirect-https@kubernetescrd
 spec:
   ingressClassName: traefik
   tls:
