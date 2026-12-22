@@ -47,6 +47,7 @@ metadata:
   annotations:
     # 1. NOWE: Adnotacja dla cert-managera — prosi o wystawienie certyfikatu
     cert-manager.io/cluster-issuer: homelab-ca-issuer
+    traefik.ingress.kubernetes.io/router.middlewares: apps-redirect-https@kubernetescrd
 spec:
   ingressClassName: traefik
   # 2. NOWE: Sekcja TLS — włącza HTTPS dla domeny i wskazuje, gdzie zapisać certyfikat
