@@ -79,3 +79,26 @@ Infrastruktura mojego domowego klastra Kubernetes (**K3s**) uruchomionego na ded
   * Wdrożenie `grafana/alloy:v1.23.0` jako `Deployment` w przestrzeni nazw `monitoring` z uprawnieniami RBAC wyłącznie do odczytu (`ServiceAccount`, `ClusterRole`, `ClusterRoleBinding` obejmujące m.in. `pods` i `pods/log`).
   * Potok w konfiguracji `config.alloy`: odkrywanie Podów (`discovery.kubernetes`), uporządkowanie etykiet `namespace`, `pod`, `container` (`discovery.relabel`), pobieranie logów przez API Kubernetesa (`loki.source.kubernetes`) i wysyłka do `http://loki:3100/loki/api/v1/push` (`loki.write`).
 * **Integracja z Grafaną:** Dodanie Loki (`http://loki:3100`) jako źródła danych (*Data source*) oraz weryfikacja spływających logów w zakładce **Explore** z użyciem zapytań **LogQL**.
+
+### Automatyczne przekierowanie HTTP → HTTPS (Traefik Middleware)
+* **Podejście lokalne zamiast globalnego:** Zamiast wymuszać przekierowanie dla całego klastra w `HelmChartConfig`, utworzono dedykowane obiekty `Middleware` (`traefik.io/v1alpha1`, `redirectScheme` z `scheme: https` i `permanent: true`) w pliku `01-cluster/traefik/redirect-https.yaml` dla przestrzeni nazw `apps`, `argocd` oraz `monitoring` (ze względu na domyślną izolację między namespace’ami w Traefiku).
+* **Podpięcie do wszystkich usług:** Dodanie adnotacji `traefik.ingress.kubernetes.io/router.middlewares: <namespace>-redirect-https@kubernetescrd` do wszystkich 6 `Ingress`ów (`whoami`, `adguard`, `it-tools`, `uptime`, `argocd`, `grafana`).
+* **Weryfikacja:** Wszystkie 6 usług zwraca `308 Permanent Redirect` z nagłówkiem `Location: https://...` (w przypadku `it-tools` wymagane było ręczne odświeżenie stanu w ArgoCD).
+
+### Dashboard logów w Grafanie i limity `inotify` w WSL2
+* **Dashboard `Homelab-logi`:** Utworzenie 4-panelowego widoku opartego na źródle Loki i zapytaniach LogQL:
+  * `Błędy w klastrze (rate 5m)` (*Time series* — błędy na sekundę per `namespace`),
+  * `Liczba logów (okno 5m)` (*Time series* — aktywność per `namespace`),
+  * `Błędy w apps` (*Logs*),
+  * `Traefik & ArgoCD` (*Logs* — błędy `404`/`5xx` i synchronizacji).
+* **Wykryty problem systemowy:** Dashboard natychmiast ujawnił ciągłe błędy `failed to create fsnotify watcher: couldn't initialize inotify: too many open files`.
+* **Rozwiązanie:** Podniesienie limitów jądra w WSL2 (`fs.inotify.max_user_instances=1024`, `fs.inotify.max_user_watches=524288`) oraz utrwalenie ich w `/etc/sysctl.conf`. Po zmianie poziom błędów na wykresie spadł niemal do zera.
+
+### Pełny GitOps — wzorzec *App-of-Apps* w ArgoCD
+* **Aplikacja-matka (`02-argocd/root-app.yaml`):** Utworzenie `root-app` obserwującego katalog `02-argocd/apps/` (z `prune: true` oraz `selfHeal: true`). Jest to teraz jedyny manifest wymagający ręcznego `kubectl apply` przy stawianiu klastra od zera (np. na drugim komputerze).
+* **Przejęcie zasobów dotychczas aplikowanych ręcznie:** Dodanie do `02-argocd/apps/` trzech nowych definicji `Application`:
+  * `traefik-middleware-app.yaml` (`01-cluster/traefik`),
+  * `argocd-ingress-app.yaml` (`02-argocd`, zawężone przez `directory.include: argocd-ingress.yaml`),
+  * `grafana-ingress-app.yaml` (`01-monitoring`, zawężone przez `directory.include: grafana-ingress.yaml`).
+* **Poprawka ścieżki `cert-manager`:** Usunięcie literówki w `02-argocd/apps/cert-manager-app.yaml` (`01-cluster/cert-menager` → `01-cluster/cert-manager`), która powodowała błąd `ComparisonError` i status `Unknown`.
+* **Stan końcowy:** `root-app` oraz wszystkie 10 podległych aplikacji (`adguard-home`, `argocd-ingress`, `cert-manager`, `grafana-ingress`, `it-tools`, `loki`, `sealed-secrets`, `traefik-middleware`, `uptime-kuma`, `whoami`) ze statusem `Synced` i `Healthy`.
