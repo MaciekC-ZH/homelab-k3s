@@ -1,0 +1,143 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homer-config
+  namespace: apps
+data:
+  config.yml: |
+    title: "Homelab"
+    subtitle: "K3s GitOps Dashboard"
+    header: true
+    footer: false
+    theme: default
+    colors:
+      dark:
+        highlight-primary: "#3367d6"
+        highlight-secondary: "#4285f4"
+        highlight-hover: "#5a95f5"
+        background: "#131313"
+        card-background: "#2b2b2b"
+        text: "#eaeaea"
+        text-header: "#ffffff"
+        text-title: "#fafafa"
+        text-subtitle: "#f5f5f5"
+        card-shadow: rgba(0, 0, 0, 0.4)
+        link-hover: "#ffdd57"
+    services:
+      - name: "Infrastruktura & Monitoring"
+        icon: "fas fa-server"
+        items:
+          - name: "ArgoCD"
+            subtitle: "GitOps & App-of-Apps"
+            tag: "gitops"
+            url: "https://argocd.homelab.lan"
+            target: "_blank"
+          - name: "Grafana"
+            subtitle: "Logi (Loki) i dashboardy"
+            tag: "monitoring"
+            url: "https://grafana.homelab.lan"
+            target: "_blank"
+          - name: "Uptime Kuma"
+            subtitle: "Status usług"
+            tag: "uptime"
+            url: "https://uptime.homelab.lan"
+            target: "_blank"
+          - name: "AdGuard Home"
+            subtitle: "DNS i blokowanie reklam"
+            tag: "dns"
+            url: "https://adguard.homelab.lan"
+            target: "_blank"
+      - name: "Narzędzia"
+        icon: "fas fa-toolbox"
+        items:
+          - name: "IT-Tools"
+            subtitle: "Zestaw narzędzi dla admina"
+            tag: "utils"
+            url: "https://it-tools.homelab.lan"
+            target: "_blank"
+          - name: "Excalidraw"
+            subtitle: "Diagramy i schematy sieci"
+            tag: "diagrams"
+            url: "https://excalidraw.homelab.lan"
+            target: "_blank"
+          - name: "OpenSpeedTest"
+            subtitle: "Test prędkości sieci lokalnej"
+            tag: "network"
+            url: "https://speedtest.homelab.lan"
+            target: "_blank"
+          - name: "Whoami"
+            subtitle: "Test Traefika i TLS"
+            tag: "test"
+            url: "https://whoami.homelab.lan"
+            target: "_blank"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homer
+  namespace: apps
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: homer
+  template:
+    metadata:
+      labels:
+        app: homer
+    spec:
+      containers:
+        - name: homer
+          image: b4bz/homer:latest
+          env:
+            - name: INIT_ASSETS
+              value: "0"
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: config
+              mountPath: /www/assets/config.yml
+              subPath: config.yml
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: homer-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: homer
+  namespace: apps
+spec:
+  selector:
+    app: homer
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: homer-ingress
+  namespace: apps
+  annotations:
+    cert-manager.io/cluster-issuer: homelab-ca-issuer
+    traefik.ingress.kubernetes.io/router.middlewares: apps-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - home.homelab.lan
+      secretName: homer-tls
+  rules:
+    - host: home.homelab.lan
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: homer
+                port:
+                  number: 80
