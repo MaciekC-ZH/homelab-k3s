@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: whoami
-          image: traefik/whoami:nie-ma-takiego
+          image: traefik/whoami:v1.10.3
           ports:
             - containerPort: 80
           resources:
