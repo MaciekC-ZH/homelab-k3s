@@ -32,7 +32,7 @@ metadata:
   name: whoami
 spec:
   selector:
-    app: whoami
+    app: whoam
   ports:
     - protocol: TCP
       port: 80
